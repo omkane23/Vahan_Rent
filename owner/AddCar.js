@@ -13,9 +13,10 @@ export default function AddCar() {
 
       <View style={styles.content}>
         <Text style={styles.heading}>Add New Vehicle</Text>
-        <Text style={styles.subText}>
+        <Text style={styles.subText}>~
           Provide your car’s details and make it available for rentals.
         </Text>
+
 
         <TouchableOpacity style={styles.actionButton}>
           <Text style={styles.actionText}>Proceed to Add Vehicle</Text>

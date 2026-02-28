@@ -8,7 +8,7 @@ import {
   SafeAreaView,
   Alert,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) {
@@ -16,16 +16,19 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // 🟢 Navigate to Register
   const handleRegisterPress = () => {
     if (navigation && typeof navigation.navigate === "function") {
       navigation.navigate("Register");
-    } else {
-      console.warn("Navigation not available");
     }
   };
 
-  // 🟢 Handle Login (check stored users)
+  // ✅ New function to handle Forgot Password navigation
+  const handleForgotPasswordPress = () => {
+    if (navigation && typeof navigation.navigate === "function") {
+      navigation.navigate("ForgotPassword");
+    }
+  };
+
   const handleLoginPress = async () => {
     if (!email || !password) {
       Alert.alert("Missing Fields", "Please enter both email and password.");
@@ -33,26 +36,18 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
     }
 
     try {
-      // Fetch all registered users
       const storedUsers = await AsyncStorage.getItem("registeredUsers");
       const users = storedUsers ? JSON.parse(storedUsers) : [];
-
-      // Find matching user
-      const foundUser = users.find(
-        (u) => u.email === email && u.password === password
-      );
+      const foundUser = users.find((u) => u.email === email && u.password === password);
 
       if (foundUser) {
-        // Save active user
         await AsyncStorage.setItem("userData", JSON.stringify(foundUser));
         setUserData(foundUser);
         setIsLoggedIn(true);
-        Alert.alert("Welcome", `Hello ${foundUser.name}!`);
       } else {
         Alert.alert("Invalid Credentials", "Email or password is incorrect.");
       }
     } catch (error) {
-      console.log("Login error:", error);
       Alert.alert("Error", "Something went wrong while logging in.");
     }
   };
@@ -62,7 +57,6 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
       <View style={styles.card}>
         <Text style={styles.title}>Welcome Back</Text>
 
-        {/* Email Field */}
         <Text style={styles.label}>Email</Text>
         <TextInput
           style={styles.input}
@@ -71,9 +65,9 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
+          autoCapitalize="none"
         />
 
-        {/* Password Field */}
         <Text style={styles.label}>Password</Text>
         <View style={styles.passwordContainer}>
           <TextInput
@@ -88,48 +82,46 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
             style={styles.eyeIcon}
             onPress={() => setShowPassword(!showPassword)}
           >
-            <Ionicons
-              name={showPassword ? "eye-off" : "eye"}
-              size={22}
-              color="#777"
-            />
+            <Ionicons name={showPassword ? "eye-off" : "eye"} size={22} color="#777" />
           </TouchableOpacity>
         </View>
 
-        {/* Forgot Password */}
-        <TouchableOpacity style={styles.forgotPassword}>
-          <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-        </TouchableOpacity>
-
-        {/* Login Button */}
-        <TouchableOpacity
-          style={styles.loginButton}
-          activeOpacity={0.8}
-          onPress={handleLoginPress}
+        {/* ✅ Updated Forgot Password Trigger */}
+        <TouchableOpacity 
+          style={styles.forgotPassword} 
+          onPress={handleForgotPasswordPress}
         >
-          <Ionicons name="lock-closed-outline" size={20} color="#fff" />
-          <Text style={styles.loginText}> Login Securely</Text>
+          <Text style={styles.forgotPasswordText}>Forgot password?</Text>
         </TouchableOpacity>
 
-        {/* Divider */}
+        <TouchableOpacity style={styles.loginButton} onPress={handleLoginPress}>
+          <Text style={styles.loginText}>Log in</Text>
+        </TouchableOpacity>
+
         <View style={styles.divider}>
           <View style={styles.line} />
-          <Text style={styles.or}>OR</Text>
+          <Text style={styles.or}>Or continue with</Text>
           <View style={styles.line} />
         </View>
 
-        {/* Social Buttons (Optional) */}
-        <TouchableOpacity style={styles.socialButton} activeOpacity={0.7}>
-          <Ionicons name="logo-google" size={20} color="#E03F34" />
-          <Text style={styles.socialText}>Continue with Google</Text>
-        </TouchableOpacity>
+        <View style={styles.socialRow}>
+          <TouchableOpacity style={styles.socialIconBox}>
+            <FontAwesome5 name="google" size={20} color="#003580" />
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.socialButton} activeOpacity={0.7}>
-          <Ionicons name="wallet-outline" size={20} color="#4B44B9" />
-          <Text style={styles.socialText}>Connect Crypto Wallet</Text>
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.socialIconBox}>
+            <FontAwesome5 name="facebook-f" size={20} color="#003580" />
+          </TouchableOpacity>
 
-        {/* Register Redirect */}
+          <TouchableOpacity style={styles.socialIconBox}>
+            <FontAwesome5 name="linkedin-in" size={20} color="#003580" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.socialIconBox}>
+            <FontAwesome6 name="x-twitter" size={20} color="#003580" />
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity onPress={handleRegisterPress}>
           <Text style={styles.footerText}>
             New to VahanRent? <Text style={styles.link}>Create an Account</Text>
@@ -140,128 +132,111 @@ export default function LoginScreen({ navigation, setIsLoggedIn, setUserData }) 
   );
 }
 
-// 🎨 Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#EFF4F8",
+    backgroundColor: "#F8FAFC",
     justifyContent: "center",
   },
   card: {
     backgroundColor: "#fff",
-    marginHorizontal: 25,
-    borderRadius: 15,
-    padding: 30,
+    marginHorizontal: 20,
+    borderRadius: 20,
+    padding: 24,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.05,
+    shadowRadius: 20,
+    elevation: 5,
   },
   title: {
-    fontSize: 26,
-    fontWeight: "800",
-    textAlign: "center",
-    marginBottom: 35,
-    color: "#1E3A8A",
+    fontSize: 28,
+    fontWeight: "bold",
+    textAlign: "left",
+    marginBottom: 30,
+    color: "#1a1a1a",
   },
   label: {
     fontSize: 14,
-    fontWeight: "700",
-    color: "#4B5563",
-    marginBottom: 8,
+    fontWeight: "500",
+    color: "#4b5563",
+    marginBottom: 6,
   },
   input: {
-    backgroundColor: "#F7F8FA",
-    borderRadius: 10,
+    backgroundColor: "#f9fafb",
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    paddingVertical: 15,
+    borderColor: "#e5e7eb",
+    paddingVertical: 12,
     paddingHorizontal: 16,
     fontSize: 16,
-    color: "#333",
-    marginBottom: 20,
-    fontWeight: "500",
+    marginBottom: 16,
   },
   passwordContainer: {
     position: "relative",
-    marginBottom: 5,
-  },
-  forgotPassword: {
-    alignSelf: "flex-end",
-    marginBottom: 25,
-  },
-  forgotPasswordText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#4B44B9",
   },
   eyeIcon: {
     position: "absolute",
     right: 15,
-    top: 15,
-    padding: 5,
+    top: 12,
+  },
+  forgotPassword: {
+    alignSelf: "flex-end",
+    marginBottom: 20,
+  },
+  forgotPasswordText: {
+    fontSize: 14,
+    color: "#003580", // Updated to match theme blue
+    fontWeight: "600",
   },
   loginButton: {
-    backgroundColor: "#4B44B9",
-    flexDirection: "row",
-    justifyContent: "center",
+    backgroundColor: "#003580",
+    paddingVertical: 14,
+    borderRadius: 6,
     alignItems: "center",
-    paddingVertical: 16,
-    borderRadius: 10,
-    marginTop: 15,
-    shadowColor: "#4B44B9",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
-    elevation: 5,
   },
   loginText: {
     color: "#fff",
-    fontWeight: "700",
+    fontWeight: "600",
     fontSize: 16,
   },
   divider: {
     flexDirection: "row",
     alignItems: "center",
-    marginVertical: 30,
+    marginVertical: 25,
   },
   line: {
     flex: 1,
     height: 1,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: "#e5e7eb",
   },
   or: {
-    marginHorizontal: 15,
-    color: "#9CA3AF",
-    fontWeight: "600",
-    fontSize: 13,
+    marginHorizontal: 10,
+    color: "#9ca3af",
+    fontSize: 12,
   },
-  socialButton: {
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    paddingVertical: 15,
-    marginTop: 12,
+  socialRow: {
     flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 30,
+  },
+  socialIconBox: {
+    width: "22%",
+    aspectRatio: 1.5,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  socialText: {
-    color: "#374151",
-    fontWeight: "600",
-    marginLeft: 10,
-    fontSize: 15,
+    backgroundColor: "#f9fafb",
   },
   footerText: {
     textAlign: "center",
-    marginTop: 35,
-    color: "#6B7280",
+    color: "#6b7280",
     fontSize: 14,
   },
   link: {
-    color: "#1DA58B",
-    fontWeight: "800",
+    color: "#003580",
+    fontWeight: "bold",
   },
 });

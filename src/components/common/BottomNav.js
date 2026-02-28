@@ -5,7 +5,7 @@ export default function BottomNav({ currentTab, onTabPress }) {
   const tabs = [
     { key: "home", icon: require("../../../assets/icons/home-icon-silhouette.png") },
     { key: "tracking", icon: require("../../../assets/icons/real-time-tracking.png") },
-    { key: "history", icon: require("../../../assets/icons/file.png") },
+    { key: "chat", icon: require("../../../assets/icons/file.png") },
     { key: "contracts", icon: require("../../../assets/icons/contract.png") },
     { key: "insurance", icon: require("../../../assets/icons/insurance.png") },
   ];

@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import OwnerDashboard from "../../owner/OwnerDashboard";
 import OwnerTracking from "../../owner/OwnerTracking";
-import OwnerHistory from "../../owner/OwnerHistory";
+import OwnerChat from "../../owner/OwnerChat";
 import OwnerContracts from "../../owner/OwnerContracts";
 import OwnerInsurance from "../../owner/OwnerInsurance";
 import ProfileScreen from "../components/common/ProfileScreen";
@@ -38,8 +38,8 @@ const OwnerTabs = () => (
       }}
     />
     <Tab.Screen
-      name="History"
-      component={OwnerHistory}
+      name="Chat"
+      component={OwnerChat}
       options={{
         tabBarIcon: ({ color }) => <Ionicons name="time" size={24} color={color} />,
       }}

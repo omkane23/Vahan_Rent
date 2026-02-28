@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import OnboardingScreen from "../components/OnboardingScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
+import ForgotPasswordScreen from "../screens/ForgotPasswordScreen"; // ✅ 1. Import the new screen
 
 import OwnerNavigator from "../src/navigation/OwnerNavigator";
 import RenterNavigator from "../src/navigation/RenterNavigator";
@@ -14,7 +15,7 @@ const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userData, setUserData] = useState(null); // stores name, email, role
+  const [userData, setUserData] = useState(null);
 
   return (
     <NavigationContainer>
@@ -32,6 +33,9 @@ export default function AppNavigator() {
               )}
             </Stack.Screen>
             <Stack.Screen name="Register" component={RegisterScreen} />
+            
+            {/* ✅ 2. Add ForgotPassword to the Auth Stack */}
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           </>
         ) : userData?.role === "Owner" ? (
           <>
@@ -45,12 +49,11 @@ export default function AppNavigator() {
               )}
             </Stack.Screen>
 
-            {/* ✅ KYCFlow now passes rootNavigation */}
             <Stack.Screen name="KYCFlow">
               {(props) => (
                 <KYCNavigator
                   {...props}
-                  rootNavigation={props.navigation} // 🔥 key fix
+                  rootNavigation={props.navigation}
                 />
               )}
             </Stack.Screen>
@@ -67,12 +70,11 @@ export default function AppNavigator() {
               )}
             </Stack.Screen>
 
-            {/* Renter KYC flow (optional) */}
             <Stack.Screen name="KYCFlow">
               {(props) => (
                 <KYCNavigator
                   {...props}
-                  rootNavigation={props.navigation} // keep consistent
+                  rootNavigation={props.navigation}
                 />
               )}
             </Stack.Screen>

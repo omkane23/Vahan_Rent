@@ -6,42 +6,86 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Animated, // 💡 Using core Animated API
-  Dimensions,
+  Animated,
+  Image,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import TopBar from "./TopBar"; // Assuming this is still used
-
-// 🌐 Get screen width for responsive styling
-const { width } = Dimensions.get("window");
+import TopBar from "./TopBar";
+// You might need to install this if not already present:
+// expo install @expo/vector-icons
+import { MaterialIcons } from '@expo/vector-icons'; 
 
 export default function ProfileScreen({ navigation, setIsLoggedIn, userData }) {
   const [user, setUser] = useState(userData || { name: "", email: "", role: "" });
+  const [profileImage, setProfileImage] = useState(null);
 
-  // 💡 Animation Setup: Create Animated.Value for controlling opacity
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  // 🟢 Load stored userData (Unchanged Logic)
+  // ---------------------- LOAD USER & IMAGE ----------------------
   useEffect(() => {
-    const loadUserData = async () => {
+    const loadData = async () => {
       try {
         const storedUser = await AsyncStorage.getItem("userData");
         if (storedUser) setUser(JSON.parse(storedUser));
+
+        const savedImage = await AsyncStorage.getItem("profileImage");
+        if (savedImage) setProfileImage(savedImage);
       } catch (error) {
-        console.log("Error loading user data:", error);
+        console.log("Loading error:", error);
       }
     };
-    loadUserData();
 
-    // Start a simple sequence fade-in animation for all content
+    loadData();
+
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 800, // Duration of the whole fade-in
+      duration: 800,
       useNativeDriver: true,
     }).start();
-  }, [fadeAnim]);
+  }, []);
 
-  // 🟥 Logout handler (Unchanged Logic)
+  // ---------------------- IMAGE PICKER HANDLER ----------------------
+  const pickImage = () => {
+    Alert.alert(
+      "Update Profile Photo",
+      "Choose an option",
+      [
+        { text: "Camera", onPress: openCamera },
+        { text: "Gallery", onPress: openGallery },
+        {
+          text: "Choose Avatar",
+          onPress: () => navigation.navigate("AvatarPicker", { setProfileImage }),
+        },
+        { text: "Cancel", style: "cancel" },
+      ]
+    );
+  };
+
+  const saveImage = async (uri) => {
+    setProfileImage(uri);
+    await AsyncStorage.setItem("profileImage", uri);
+  };
+
+  const openCamera = async () => {
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    });
+    if (!result.canceled) saveImage(result.assets[0].uri);
+  };
+
+  const openGallery = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    });
+    if (!result.canceled) saveImage(result.assets[0].uri);
+  };
+
+  // ---------------------- LOGOUT HANDLER ----------------------
   const handleLogout = () => {
     Alert.alert(
       "Logout",
@@ -52,93 +96,74 @@ export default function ProfileScreen({ navigation, setIsLoggedIn, userData }) {
           text: "Logout",
           style: "destructive",
           onPress: async () => {
-            try {
-              await AsyncStorage.removeItem("userData");
-              if (typeof setIsLoggedIn === "function") {
-                setIsLoggedIn(false); // ✅ Go back to login via AppNavigator
-              } else {
-                console.warn("setIsLoggedIn not found in props");
-              }
-            } catch (error) {
-              console.log("Logout error:", error);
-            }
+            await AsyncStorage.removeItem("userData");
+            await AsyncStorage.removeItem("profileImage");
+            setIsLoggedIn(false);
           },
         },
-      ],
-      { cancelable: true }
+      ]
     );
   };
 
-  // ---------------- RENDER ----------------
+  // ---------------------- RENDER ----------------------
   return (
     <View style={styles.container}>
-      {/* 🔝 TopBar - Used but not styled here */}
       <TopBar
         username={user.name || "User"}
         onNotificationPress={() => alert("Notifications")}
-        onProfilePress={() => alert("Already in Profile")}
+        onProfilePress={() => alert("Already on Profile")}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* 🌟 Animated Header Section */}
-        <Animated.View
-          style={[styles.header, { opacity: fadeAnim }]} // Apply animation style
-        >
-          <View style={styles.avatarPlaceholder}>
-            <Text style={styles.profileIcon}>👤</Text>
-          </View>
+        {/* HEADER */}
+        <Animated.View style={[styles.header, { opacity: fadeAnim }]}>
+          {/* 🟣 PROFILE IMAGE */}
+          <TouchableOpacity onPress={pickImage} style={styles.avatarContainer}>
+            <View style={styles.avatarPlaceholder}>
+              {profileImage ? (
+                <Image source={{ uri: profileImage }} style={styles.profileImage} />
+              ) : (
+                <Text style={styles.profileIcon}>👤</Text>
+              )}
+            </View>
+            {/* Camera Icon Overlay */}
+            <View style={styles.cameraIconContainer}>
+              <MaterialIcons name="camera-alt" size={24} color="white" />
+            </View>
+          </TouchableOpacity>
+
           <Text style={styles.headerTitle}>{user.name || "User Profile"}</Text>
           <Text style={styles.headerSubtitle}>
             Manage your details and verification status.
           </Text>
         </Animated.View>
 
-        {/* 📚 Main Content Title */}
-        <Animated.Text
-          style={[styles.contentTitle, { opacity: fadeAnim }]}
-        >
+        {/* TITLE */}
+        <Animated.Text style={[styles.contentTitle, { opacity: fadeAnim }]}>
           Account Details & Verification
         </Animated.Text>
 
-        {/* 🟢 User Info Card */}
-        <Animated.View
-          style={[styles.card, { opacity: fadeAnim }]}
-        >
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Name:</Text>
-            <Text style={styles.value}>{user.name || "—"}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Email:</Text>
-            <Text style={styles.value}>{user.email || "—"}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Role:</Text>
-            <Text style={styles.value}>{user.role || "—"}</Text>
-          </View>
+        {/* USER INFO CARD */}
+        <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
+          {renderInfo("Name", user.name)}
+          {renderInfo("Email", user.email)}
+          {renderInfo("Role", user.role)}
         </Animated.View>
 
-        {/* ✅ Start KYC Button */}
+        {/* KYC BUTTON */}
         <Animated.View style={{ opacity: fadeAnim }}>
           <TouchableOpacity
             style={styles.button}
             onPress={() => navigation.navigate("KYCFlow", { userRole: user.role })}
           >
-            <Text style={styles.buttonText}>
-              <Text>⚡</Text> Start KYC Verification
-            </Text>
+            <Text style={styles.buttonText}>⚡ Start KYC Verification</Text>
           </TouchableOpacity>
         </Animated.View>
 
-        {/* 🚪 Logout Button */}
+        {/* LOGOUT */}
         <Animated.View style={{ opacity: fadeAnim }}>
-          <TouchableOpacity
-            style={[styles.button, styles.logoutButton]}
-            onPress={handleLogout}
-          >
-            <Text style={styles.buttonText}>
-              <Text>🚪</Text> Logout
-            </Text>
+          <TouchableOpacity style={[styles.button, styles.logoutButton]} onPress={handleLogout}>
+            <Text style={styles.buttonText}>🚪 Logout</Text>
           </TouchableOpacity>
         </Animated.View>
       </ScrollView>
@@ -146,44 +171,75 @@ export default function ProfileScreen({ navigation, setIsLoggedIn, userData }) {
   );
 }
 
-// ---------------- STYLES ----------------
+// ---------------------- REUSABLE RENDER FUNCTION ----------------------
+const renderInfo = (label, value) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.label}>{label}:</Text>
+    <Text style={styles.value}>{value || "—"}</Text>
+  </View>
+);
+
+// ---------------------- STYLES ----------------------
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F9FC" }, // Lighter background
+  container: { flex: 1, backgroundColor: "#F7F9FC" },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
-  
-  // New Header Styles
+
   header: {
     paddingVertical: 30,
     alignItems: "center",
     marginBottom: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#fff",
     borderRadius: 20,
-    shadowColor: "#4B44B9",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
     elevation: 5,
     marginTop: 10,
   },
-  avatarPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#E0E7FF', // Light accent color
-    justifyContent: 'center',
-    alignItems: 'center',
+
+  // New style for the container around avatar and camera icon
+  avatarContainer: {
+    position: 'relative', // Needed for absolute positioning of camera icon
+    width: 90,
+    height: 90,
     marginBottom: 10,
+  },
+
+  avatarPlaceholder: {
+    width: "100%", // Take full width of avatarContainer
+    height: "100%", // Take full height of avatarContainer
+    borderRadius: 45,
+    backgroundColor: "#E0E7FF",
+    justifyContent: "center",
+    alignItems: "center",
     borderWidth: 3,
-    borderColor: '#4B44B9',
+    borderColor: "#4B44B9",
   },
-  profileIcon: {
-    fontSize: 40,
+
+  profileImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 45,
   },
+
+  profileIcon: { fontSize: 40 },
+
+  // New style for the camera icon overlay
+  cameraIconContainer: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#4B44B9',
+    borderRadius: 15,
+    padding: 5,
+    borderWidth: 2,
+    borderColor: '#fff',
+    elevation: 6,
+  },
+
   headerTitle: {
     fontSize: 24,
     fontWeight: "800",
     color: "#1E3A8A",
   },
+
   headerSubtitle: {
     fontSize: 14,
     color: "#6B7280",
@@ -198,58 +254,39 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
-  // Enhanced Card Styles
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#fff",
     borderRadius: 15,
     padding: 20,
     marginBottom: 25,
     borderLeftWidth: 5,
-    borderLeftColor: "#4B44B9", // Primary color accent
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    borderLeftColor: "#4B44B9",
     elevation: 4,
   },
+
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#F3F4F6",
   },
-  label: { 
-    color: "#6B7280", // Softer color for label
-    fontWeight: "500",
-    fontSize: 14,
-  },
-  value: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-  },
 
-  // Enhanced Button Styles
+  label: { color: "#6B7280", fontWeight: "500", fontSize: 14 },
+  value: { fontSize: 16, fontWeight: "700", color: "#111827" },
+
   button: {
-    backgroundColor: "#4B44B9", // Vibrant primary color
+    backgroundColor: "#4B44B9",
     borderRadius: 12,
     paddingVertical: 18,
     alignItems: "center",
     marginBottom: 15,
-    shadowColor: "#4B44B9",
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    elevation: 5,
   },
+
   logoutButton: {
-    backgroundColor: "#FF5757", // Striking red for safety
-    shadowColor: "#FF5757",
+    backgroundColor: "#FF5757",
   },
-  buttonText: { 
-    color: "#fff",
-    fontWeight: "800",
-    fontSize: 17,
-  },
-}); 
+
+  buttonText: { color: "#fff", fontWeight: "800", fontSize: 17 },
+});
